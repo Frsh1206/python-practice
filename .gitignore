@@ -1,5 +1,11 @@
-save.json
-20261124-28.ipynb
 筆記.txt
 備註用.txt
+save.json
 Test.py
+account.json
+member.json
+book.json
+library.json
+library.db
+game.db
+*.db
