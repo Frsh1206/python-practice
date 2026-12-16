@@ -1,11 +1,14 @@
 筆記.txt
 備註用.txt
-save.json
 Test.py
+tempCodeRunnerFile.py
+save.json
 account.json
 member.json
 book.json
 library.json
+*.json
 library.db
 game.db
 *.db
+__pycache__/
