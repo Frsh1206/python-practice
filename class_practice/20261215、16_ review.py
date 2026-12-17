@@ -139,7 +139,98 @@ conn.close()
 
 # 作業 7
 
+import sqlite3
+import os
+import json
 
+class Player:
+    def __init__(self, name):
+        self.name = name
+        self.gold = 500
+        self.bag = {}
+
+    def buy(self, item_id, price):
+        if self.gold < price or price < 0 :
+            return False
+        else:
+            self.gold -= price
+            if item_id in self.bag:
+                self.bag[item_id] += 1
+            else:
+                self.bag[item_id] = 1 
+            return True
+
+def enter_range(message, low, high):
+    while True:
+        try:
+            num = int(input(message))
+            if low <= num <= high:
+                return num
+            else:
+                print(f"請輸入 {low} ~ {high} 之間的數字。")
+        except ValueError:
+            print("請輸入整數。")
+
+conn = sqlite3.connect("game.db")
+cur = conn.cursor()
+
+cur.execute("CREATE TABLE IF NOT EXISTS item (item_id INTEGER PRIMARY KEY, name TEXT, price INTEGER)")
+
+items = [
+    (1, '回復藥水', 50),
+    (2, '鐵劍', 300),
+    (3, '盾牌', 200),
+    (4, '弓', 400),
+    (5, '魔法書', 800),
+]
+for item_id, name, price in items:
+    try:
+        cur.execute("INSERT INTO item (item_id, name, price) VALUES (?, ?, ?)", (item_id, name, price))
+        print(f"{name}已建立。")
+    except sqlite3.IntegrityError:
+        print(f"{name}已存在。")
+conn.commit()
+
+if os.path.exists("player.json"):
+    with open("player.json", "r", encoding = "UTF-8") as f:
+        data = json.load(f)
+        a = Player(data["name"])
+        a.gold = data["gold"]
+        for item_id, qty in data["bag"].items():
+            a.bag[int(item_id)] = qty            
+else:
+    a = Player("小明")
+
+while True:
+    num = enter_range("請輸入選單編號：\n1 商品列表\n2 購買\n3 查看背包\n4 離開\n", 1, 4)
+    if num == 1:
+        cur.execute("SELECT * FROM item")
+        rows = cur.fetchall()
+        for item_id, name, price in rows:
+            print(f"{item_id}：{name}（{price}元）")
+    elif num == 2:
+        search_id = enter_range("請輸入道具 ID：", 1, 999)
+        cur.execute("SELECT * FROM item WHERE item_id = ?", (search_id,))
+        rows = cur.fetchall()
+        if not rows:
+            print("沒有這個道具。")
+        else:
+            for item_id, name, price in rows:
+                if not a.buy(item_id, price):
+                    print(f"金幣不足，{name}需要 {price} 金幣。")
+                else:
+                    print(f"購買{name}成功，剩餘金幣：{a.gold}。")
+    elif num == 3:
+        for search_id, qty in a.bag.items():
+            cur.execute("SELECT name FROM item WHERE item_id = ?", (search_id,))
+            rows = cur.fetchall()
+            print(f"{rows[0][0]} x{qty}")
+    elif num == 4:
+        conn.close()
+        data = {"name": a.name, "gold": a.gold, "bag": a.bag}
+        with open("player.json", "w", encoding = "UTF-8") as f:
+            json.dump(data, f, ensure_ascii = False)
+        break
 
 """
 list
