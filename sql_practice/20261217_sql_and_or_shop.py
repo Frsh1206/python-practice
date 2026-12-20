@@ -36,7 +36,7 @@ while True:
         cur.execute("SELECT name FROM item WHERE is_deleted = 0 ORDER BY price DESC LIMIT 3")
         rows = cur.fetchall()
         for name in rows:
-            print(f"{name}")
+            print(f"{name[0]}")
     elif num == 3:
         del_id = enter_id("請輸入道具 ID：")
         cur.execute("SELECT * FROM item WHERE item_id = ? AND is_deleted = 0", (del_id,))
