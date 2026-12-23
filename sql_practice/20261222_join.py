@@ -79,12 +79,12 @@ print(rows)
 
 # 每位玩家的背包總價值，高到低
 cur.execute("""
-    SELECT player.name, SUM(price)
+    SELECT player.name, SUM(item.price)
     FROM bag
     JOIN player ON bag.player_id = player.player_id
     JOIN item ON bag.item_id = item.item_id
     GROUP BY bag.player_id
-    ORDER BY SUM(price) DESC
+    ORDER BY SUM(item.price) DESC
 """)
 rows = cur.fetchall()
 print(rows)
