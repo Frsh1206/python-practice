@@ -17,7 +17,7 @@ def enter_num(message):
         try:
             num = int(input(message))
             if num < 0:
-                print("請輸入大於 0 的整數-1。")
+                print("請輸入 0 以上的整數。")
             else:
                 return num
         except ValueError:
@@ -36,9 +36,62 @@ def add_member():
         conn.commit()
     except sqlite3.IntegrityError:
         conn.rollback()
-        print("這個 Email 已經註冊過。")
+        print("該 Email 已被註冊。")
     else:
         print("註冊成功。")
+
+# 查詢會員列表。
+def show_members():
+    cur.execute("SELECT member_id, name, email FROM member WHERE is_deleted = 0 ORDER BY member_id")
+    rows = cur.fetchall()
+    if not rows:
+        print("目前沒有會員。")
+        return
+    for member_id, name, email in rows:
+        print(f"{member_id}. {name} / {email}")
+
+# 修改資料（電子郵件）。
+def update_email():
+    member_id = enter_num("請輸入會員 ID：")
+    new_email = input("請輸入新的 Email：").strip()
+    if new_email == "":
+        print("Email 不得為空。")
+        return
+    cur.execute("""SELECT member_id, email FROM member
+        WHERE member_id = ? AND is_deleted = 0""", (member_id,))
+    row = cur.fetchone()
+    if not row:
+        print("查無此會員。")
+        return    
+    try:
+        cur.execute("""UPDATE member SET email = ?
+        WHERE member_id = ? AND is_deleted = 0""", (new_email, member_id))
+        conn.commit()
+    except sqlite3.IntegrityError:
+        conn.rollback()
+        print("Email 已被註冊。")
+    else:
+        print("修改成功。")
+
+# 停用會員（軟刪除）。
+def deactivate_member():
+    member_id = enter_num("請輸入會員 ID：")
+    cur.execute("SELECT member_id FROM member WHERE member_id = ? AND is_deleted = 0", (member_id,))
+    row = cur.fetchone()
+    if not row:
+        print("查無此會員。")
+        return
+    try:
+        cur.execute("UPDATE member SET is_deleted = 1 WHERE member_id = ? AND is_deleted = 0", (member_id,))
+        conn.commit()
+    # ID 不會有重複狀況，因此改為 sqlite3.Error as e 儲存 Error 後印出。
+    # 會反約束的情況接 IntegrityError。
+    except sqlite3.Error as e:
+        conn.rollback()
+        print(f"停用失敗：{e}")
+    else:
+        print("停用成功。")
+
 
 # 功能選單。
 while True:
@@ -46,11 +99,11 @@ while True:
     if menu == 1:        
         add_member()
     elif menu == 2:
-        print("尚未完成。")
+        show_members()
     elif menu == 3:
-        print("尚未完成。")
+        update_email()
     elif menu == 4:
-        print("尚未完成。")
+        deactivate_member()
     elif menu == 0:
         conn.close()
         break
